@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mega Reward App</title>
+    
+    <!-- Adsterra Social Bar Script (Top Placement for Loading Fix) -->
+    <script src="https://pl28457139.profitablecpmratenetwork.com/59/22/f0/5922f0707efeeeb6cabb6f7fc8b783a6.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <style>
+        :root { --primary: #6200ee; --orange: #ff9800; --green: #27ae60; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f0f2f5; padding-bottom: 90px; }
+        .header { background: var(--primary); color: white; padding: 15px; text-align: center; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .balance-card { font-size: 1.4em; font-weight: bold; margin-bottom: 8px; }
+        .ad-banner { text-align: center; margin: 10px 0; background: #fff; min-height: 50px; }
+        .section { display: none; padding: 15px; max-width: 500px; margin: auto; }
+        .active { display: block; }
+        .card { background: white; margin-bottom: 20px; border-radius: 15px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid #eee; }
+        .btn { background: var(--primary); color: white; border: none; padding: 12px; width: 100%; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s; }
+        .btn:disabled { background: #bbb; cursor: not-allowed; }
+        .bonus-btn { background: var(--orange); margin-top: 5px; font-size: 14px; padding: 8px; width: auto; min-width: 150px; }
+        .code-input { width: 100%; padding: 12px; margin-top: 12px; border: 2px solid #ddd; border-radius: 8px; box-sizing: border-box; text-align: center; font-size: 1.1em; }
+        nav { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 15px 0; border-top: 1px solid #ddd; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
+        nav button { border: none; background: none; font-size: 14px; color: #777; cursor: pointer; font-weight: 500; }
+        nav button.active-nav { color: var(--primary); font-weight: bold; border-bottom: 2px solid var(--primary); }
+        .timer-info { font-size: 12px; color: #d35400; margin-top: 8px; font-weight: bold; }
+        video { width: 100%; border-radius: 12px; background: #000; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="balance-card">💰 Points: <span id="userPoints">0</span></div>
+    <button id="mainBonusBtn" class="btn bonus-btn" onclick="claimDailyBonus()">🎁 Daily Bonus (10s)</button>
+    <div id="bonusTimerInfo" class="timer-info" style="color: white; display: none;">Wait 10s to verify...</div>
+</div>
+
+<!-- 320x50 Banner Ad -->
+<div class="ad-banner">
+    <script type="text/javascript">
+        atOptions = { 'key' : 'b61b9fae5dacc35307c7cf4df934d4bb', 'format' : 'iframe', 'height' : 50, 'width' : 320, 'params' : {} };
+    </script>
+    <script type="text/javascript" src="https://www.highperformanceformat.com/b61b9fae5dacc35307c7cf4df934d4bb/invoke.js"></script>
+</div>
+
+<div id="watch" class="section active"><h3>📺 Free Videos</h3><div id="freeList"></div></div>
+<div id="premium" class="section"><h3>💎 Premium</h3><div id="premiumList"></div></div>
+<div id="tasks" class="section"><h3>📝 Secure Tasks</h3><div id="tasksList"></div></div>
+
+<nav>
+    <button onclick="showSection('watch', this)" class="active-nav">Watch</button>
+    <button onclick="showSection('premium', this)">Premium</button>
+    <button onclick="showSection('tasks', this)">Tasks</button>
+</nav>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDnXHIsMYP0A8bqmbHsWjavaVc0fGZzaGU",
+        authDomain: "move-app-98571.firebaseapp.com",
+        databaseURL: "https://move-app-98571-default-rtdb.firebaseio.com",
+        projectId: "move-app-98571",
+        storageBucket: "move-app-98571.firebasestorage.app",
+        messagingSenderId: "220088535467",
+        appId: "1:220088535467:web:61e684f3afb3871cf86aee"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // Permanent User ID
+    let userId = localStorage.getItem('app_secure_uid');
+    if(!userId) {
+        userId = "u" + Math.random().toString(36).substr(2, 9);
+        localStorage.setItem('app_secure_uid', userId);
+    }
+
+    let currentPoints = 0;
+    let unlocked = [];
+    let completed = [];
+
+    // Permanent Sync with Firebase
+    db.ref('users/' + userId).on('value', snap => {
+        let data = snap.val() || { points: 0, unlocked: [], completed: [] };
+        currentPoints = data.points || 0;
+        unlocked = data.unlocked || [];
+        completed = data.completed || [];
+        document.getElementById('userPoints').innerText = currentPoints;
+        loadContent();
+    });
+
+    // 10-Second Secure Daily Bonus
+    function claimDailyBonus() {
+        const lastClaim = localStorage.getItem('last_daily_claim');
+        const now = new Date().getTime();
+
+        if (lastClaim && (now - lastClaim) < 86400000) {
+            alert("Already claimed! Come back in 24 hours.");
+            return;
+        }
+
+        window.open('https://www.profitablecpmratenetwork.com/h6fry8but?key=52bff54eefd1829d0e42402bf939bd04', '_blank');
+
+        const btn = document.getElementById('mainBonusBtn');
+        const info = document.getElementById('bonusTimerInfo');
+        btn.disabled = true;
+        info.style.display = "block";
+        
+        let timeLeft = 10;
+        let timer = setInterval(() => {
+            timeLeft--;
+            btn.innerText = `Verifying... ${timeLeft}s`;
+            if(timeLeft <= 0) {
+                clearInterval(timer);
+                db.ref('users/' + userId + '/points').transaction(p => (p || 0) + 10);
+                localStorage.setItem('last_daily_claim', new Date().getTime());
+                btn.innerText = "Claimed ✅";
+                info.innerText = "10 Points Added Forever!";
+                alert("Daily Bonus Verified! Points Saved.");
+            }
+        }, 1000);
+    }
+
+    function showSection(id, btn) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active-nav'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active-nav');
+    }
+
+    function loadContent() {
+        // Load Tasks
+        db.ref('tasks').once('value', snap => {
+            const list = document.getElementById('tasksList');
+            list.innerHTML = '';
+            snap.forEach(child => {
+                let t = child.val();
+                let tid = child.key;
+                if(t.once && completed.includes(tid)) return;
+
+                list.innerHTML += `
+                <div class="card">
+                    <h4>${t.title}</h4>
+                    <p>Reward: <b>${t.points} Pts</b></p>
+                    <button id="btn-open-${tid}" class="btn" onclick="startSecureTask('${tid}', '${t.url}')">1. Open Link</button>
+                    <div id="verify-area-${tid}" class="hidden">
+                        <div id="timer-${tid}" class="timer-info">Wait 5s to unlock input...</div>
+                        <input type="text" id="input-${tid}" class="code-input" placeholder="Enter Code" disabled>
+                        <button id="btn-verify-${tid}" class="btn" style="background:var(--green); margin-top:10px;" onclick="verifyTask('${tid}', ${t.points}, '${t.code}', ${t.once})" disabled>2. Verify</button>
+                    </div>
+                </div>`;
+            });
+        });
+
+        // Load Videos
+        db.ref('videos').once('value', snap => {
+            const fList = document.getElementById('freeList');
+            fList.innerHTML = '';
+            snap.forEach(child => {
+                let v = child.val();
+                if(v.type === 'free') {
+                    fList.innerHTML += `<div class="card"><h4>${v.title}</h4><video src="${v.url}" controls onended="videoDone()"></video></div>`;
+                }
+            });
+        });
+    }
+
+    function startSecureTask(id, url) {
+        window.open(url, '_blank');
+        document.getElementById(`verify-area-${id}`).classList.remove('hidden');
+        const btn = document.getElementById(`btn-open-${id}`);
+        const timerText = document.getElementById(`timer-${id}`);
+        btn.disabled = true;
+        btn.innerText = "Verifying Link...";
+
+        let timeLeft = 5;
+        let countdown = setInterval(() => {
+            timeLeft--;
+            timerText.innerText = `Wait ${timeLeft}s on the link...`;
+            if(timeLeft <= 0) {
+                clearInterval(countdown);
+                timerText.innerText = "✅ Link Verified! Enter Secret Code:";
+                document.getElementById(`input-${id}`).disabled = false;
+                document.getElementById(`btn-verify-${id}`).disabled = false;
+            }
+        }, 1000);
+    }
+
+    function verifyTask(id, reward, correctCode, once) {
+        let userCode = document.getElementById(`input-${id}`).value;
+        if(userCode.trim() === correctCode.trim()) {
+            db.ref('users/' + userId + '/points').transaction(p => (p || 0) + reward);
+            if(once) {
+                completed.push(id);
+                db.ref('users/' + userId).update({ completed: completed });
+            }
+            alert("Points added to your permanent balance!");
+        } else { alert("Wrong Code!"); }
+    }
+
+    function videoDone() {
+        db.ref('users/' + userId + '/points').transaction(p => (p || 0) + 10);
+        alert("Video Points Saved!");
+    }
+</script>
+
+</body>
+</html>
